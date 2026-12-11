@@ -9,7 +9,7 @@
     label:['Kayıt adı','Name'],placeholder:['Örn. CS 300 – final hedefi','e.g. CS 300 – final goal'],
     save:['Bu senaryoyu kaydet','Save this scenario'],choose:['Kayıt seç','Choose a saved scenario'],load:['Yükle','Load'],remove:['Sil','Delete'],
     export:['Yedek indir','Download backup'],import:['Yedekten yükle','Import backup'],
-    empty:['Henüz kayıt yok','No saved scenarios'],saved:['Senaryo kaydedildi.','Scenario saved.'],loaded:['Senaryo yüklendi.','Scenario loaded.'],
+    empty:['Henüz kayıt yok','No saved scenarios'],saved:['Senaryo kaydedildi.','Scenario saved.'],loaded:['Senaryo yüklendi.','Scenario loaded.'],loadedLegacyScale:['Senaryo yüklendi; eski varsayılan harf sınırları NS 101 syllabus kılavuzuna güncellendi.','Scenario loaded; the old default letter thresholds were updated to the NS 101 syllabus guidelines.'],
     deleted:['Senaryo silindi.','Scenario deleted.'],noName:['Kayıt için bir ad gir.','Enter a name for the scenario.'],
     noSelection:['Önce bir kayıt seç.','Choose a saved scenario first.'],confirm:['Bu kayıt silinsin mi?','Delete this saved scenario?'],
     bad:['Yedek dosyası geçersiz veya desteklenmiyor.','The backup is invalid or unsupported.'],
@@ -72,10 +72,15 @@
       const index=courses.findIndex(c=>!c.custom && c.name===r.courseName);if(index<0 || courses[index].fields.length!==r.scores.length)throw Error('missing course');
       sel.value=String(index);renderCourse();[...fields.querySelectorAll('input')].forEach((x,i)=>{x.value=r.scores[i]});
     }
-    [...document.querySelectorAll('#scale input')].forEach((x,i)=>{x.value=r.thresholds[i]});
-    const selected=courses[sel.value];if(selected.custom)calcCustom(selected);else calc();
+    const selected=courses[sel.value];
+    // Migrate only the old unchanged generic defaults; explicitly edited thresholds remain intact.
+    const oldDefault=selected.ns && r.thresholds.every((v,i)=>v!=='' && Number(v)===limits[i]);
+    const thresholds=oldDefault?nsLimits:r.thresholds;
+    [...document.querySelectorAll('#scale input')].forEach((x,i)=>{x.value=thresholds[i]});
+    if(selected.custom)calcCustom(selected);else calc();
     if(typeof window.suTranslationRefresh==='function')window.suTranslationRefresh();
     document.querySelector('#tab-course').click();
+    return oldDefault;
   }
   async function refresh(selected){
     if(!db)throw Error('unavailable');const rows=await db.scenarios.orderBy('updatedAt').reverse().toArray();
@@ -84,7 +89,7 @@
     if(selected)select.value=selected;
   }
   save.addEventListener('click',async()=>{try{if(!name.value.trim()){setStatus('noName');name.focus();return;}const data=snapshot();if(!validateRecord(data)){setStatus('badState');return;}if(!db)throw Error('db');if(await db.scenarios.count()>=200){setStatus('limit');return;}data.id=uid();data.updatedAt=Date.now();await db.scenarios.add(data);await refresh(data.id);setStatus('saved')}catch(_){setStatus('unavailable')}});
-  load.addEventListener('click',async()=>{try{if(!select.value){setStatus('noSelection');return}const r=await db.scenarios.get(select.value);if(!validateRecord(r)){setStatus('bad');return}if(!compatibleRecord(r)){setStatus('changed');return}restore(r);name.value=r.name;setStatus('loaded')}catch(_){setStatus('unavailable')}});
+  load.addEventListener('click',async()=>{try{if(!select.value){setStatus('noSelection');return}const r=await db.scenarios.get(select.value);if(!validateRecord(r)){setStatus('bad');return}if(!compatibleRecord(r)){setStatus('changed');return}const migrated=restore(r);name.value=r.name;setStatus(migrated?'loadedLegacyScale':'loaded')}catch(_){setStatus('unavailable')}});
   remove.addEventListener('click',async()=>{try{if(!select.value){setStatus('noSelection');return}if(!window.confirm(tr('confirm')))return;await db.scenarios.delete(select.value);await refresh();setStatus('deleted')}catch(_){setStatus('unavailable')}});
   exp.addEventListener('click',async()=>{try{const rows=await db.scenarios.toArray();if(!rows.length){setStatus('noData');return}if(!rows.every(validateRecord)){setStatus('bad');return}const sanitized=rows.map(({version,name,kind,courseName,thresholds,code,components,scores,templateFields})=>({version,name,kind,courseName,thresholds,...(kind==='custom'?{code,components}:{scores,...(templateFields===undefined?{}:{templateFields})})}));const blob=new Blob([JSON.stringify({format:'su-grades-scenarios',version:1,scenarios:sanitized},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=el('a',{href:url,download:'su-grades-yedek.json'});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(_){setStatus('unavailable')}});
   imp.addEventListener('click',()=>file.click());file.addEventListener('change',async()=>{try{const f=file.files?.[0];if(!f)return;if(f.size>1024*1024)throw Error('size');const parsed=JSON.parse(await f.text());if(!parsed || parsed.format!=='su-grades-scenarios' || parsed.version!==1 || !Array.isArray(parsed.scenarios) || parsed.scenarios.length>200 || !parsed.scenarios.every(validateRecord))throw Error('invalid');if((await db.scenarios.count())+parsed.scenarios.length>200){setStatus('limit');return;}const fresh=parsed.scenarios.map(r=>({version:1,name:r.name,kind:r.kind,courseName:r.courseName,thresholds:r.thresholds,...(r.kind==='custom'?{code:r.code,components:r.components.map(c=>({name:c.name,weight:c.weight,score:c.score}))}:{scores:r.scores,...(r.templateFields===undefined?{}:{templateFields:r.templateFields.map(f=>[...f])})}),id:uid(),updatedAt:Date.now()}));await db.transaction('rw',db.scenarios,()=>db.scenarios.bulkAdd(fresh));await refresh();setStatus('imported')}catch(error){setStatus(error instanceof SyntaxError || error.message==='invalid' || error.message==='size'?'bad':'unavailable')}finally{file.value=''}});
