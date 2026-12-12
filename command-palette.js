@@ -49,6 +49,7 @@
     { tr: 'GPA hesapla', en: 'Calculate GPA', terms: 'gpa ortalama average', hash: '#/gpa' },
     { tr: 'Mezuniyet ortalaması', en: 'Graduation average', terms: 'mezuniyet diploma graduation', hash: '#/diploma' },
     { tr: 'Akademik planlama', en: 'Academic planning', terms: 'plan hedef target cgpa planning', hash: '#/planning' },
+    { tr: 'Final sınavları', en: 'Final exams', terms: 'final exam sinav tarih schedule', hash: '#/finals' },
     { tr: 'Açık / koyu tema', en: 'Switch light / dark theme', terms: 'theme tema gorunum dark light koyu acik', control: 'themeToggle' },
     { tr: 'Dili değiştir', en: 'Change language', terms: 'dil language english turkce ingilizce', control: 'languageToggle' }
   ];
