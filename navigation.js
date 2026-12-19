@@ -49,7 +49,8 @@
     const part = location.hash.replace(/^#\/?/, '').replace(/\/$/, '');
     return pages.includes(part) ? part : 'home';
   }
-  function showPage(page) {
+  function showPage(page, focusHeading = false) {
+    const hadPage = currentPage !== null;
     const changed = page !== currentPage;
     currentPage = page;
     pages.forEach(id => {
@@ -66,10 +67,20 @@
       window.scrollTo(0, 0);
       window.dispatchEvent(new CustomEvent('su:navigate', {detail: {page}}));
     }
+    // Do not move focus on first load, when a dialog or the browser may own it.
+    // Subsequent view changes need a predictable destination for keyboard and
+    // assistive-technology users after the menu itself has been hidden.
+    if ((changed && hadPage) || focusHeading) {
+      const heading = document.querySelector(page === 'home' ? '#home h1' : '#heading-' + page + ' h1');
+      if (heading && !document.querySelector('dialog[open]')) {
+        heading.setAttribute('tabindex', '-1');
+        heading.focus({preventScroll: true});
+      }
+    }
   }
   function navigate(page) {
     const hash = page === 'home' ? '#/' : '#/' + page;
-    if (location.hash === hash) showPage(page);
+    if (location.hash === hash) showPage(page, true);
     else location.hash = hash;
   }
   menuButtons.forEach((button, i) => button.addEventListener('click', () => navigate(pages[i])));

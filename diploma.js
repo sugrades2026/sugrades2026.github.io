@@ -4,26 +4,38 @@
   const info = document.querySelector('#diplomaInfo');
   const error = document.querySelector('#termError');
   let extraCount = 0;
+  let termCount = 0;
 
   function addTerm(year, semester, extra = false) {
+    const termId = `diploma-term-${++termCount}`;
     const row = document.createElement('div');
     row.className = 'term-row';
     const name = document.createElement('div');
     name.className = 'term-name';
     const heading = document.createElement('strong');
+    heading.id = `${termId}-heading`;
     heading.textContent = extra ? 'Ek dönem' : `${year}. yıl`;
     const subtitle = document.createElement('span');
+    subtitle.id = `${termId}-subtitle`;
     subtitle.textContent = extra ? String(++extraCount) : semester;
     name.append(heading, subtitle);
     const gpaLabel = document.createElement('label');
-    gpaLabel.append(document.createTextNode('Dönem GPA'));
+    const gpaLabelText = document.createElement('span');
+    gpaLabelText.id = `${termId}-gpa-label`;
+    gpaLabelText.textContent = 'Dönem GPA';
+    gpaLabel.append(gpaLabelText);
     const gpa = document.createElement('input');
     gpa.type = 'text'; gpa.inputMode = 'decimal'; gpa.placeholder = '0,00';
+    gpa.setAttribute('aria-labelledby', `${heading.id} ${subtitle.id} ${gpaLabelText.id}`);
     gpaLabel.append(gpa);
     const creditLabel = document.createElement('label');
-    creditLabel.append(document.createTextNode('GPA kredisi'));
+    const creditLabelText = document.createElement('span');
+    creditLabelText.id = `${termId}-credit-label`;
+    creditLabelText.textContent = 'GPA kredisi';
+    creditLabel.append(creditLabelText);
     const credit = document.createElement('input');
     credit.type = 'text'; credit.inputMode = 'decimal'; credit.placeholder = '0';
+    credit.setAttribute('aria-labelledby', `${heading.id} ${subtitle.id} ${creditLabelText.id}`);
     creditLabel.append(credit);
     row.append(name, gpaLabel, creditLabel);
     if (extra) {
