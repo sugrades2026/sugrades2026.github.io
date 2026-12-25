@@ -1,4 +1,4 @@
-/* Local-only planning draft persistence and explicit, scoped undo/redo. */
+/* Local-only planning draft persistence and debounced, scoped undo/redo. */
 (() => {
   'use strict';
   const KEY = 'sugrades-planning-draft-v1';
@@ -17,7 +17,7 @@
     },
     en: {
       title: 'Keep your plan on this device',
-      privacy: 'Target GPA, repeat, withdrawal, final and quiz fields are saved automatically in this browser; class comparisons are not saved. Data does not transfer to other devices. You can delete it when finished on a shared device.',
+      privacy: 'Target GPA, repeat, withdrawal, final and quiz fields are saved automatically in this browser; class comparisons and the letter-grade plan are not saved. Data does not transfer to other devices. You can delete it when finished on a shared device.',
       undo: 'Undo', redo: 'Redo', clear: 'Delete saved plan',
       confirm: 'Delete this device’s saved plan and clear the saved target GPA, repeat, withdrawal, final and quiz fields? This cannot be undone.',
       saved: 'Plan saved on this device.', loaded: 'Saved plan restored from this device.', empty: 'Planning fields are saved automatically on this device.',
@@ -47,7 +47,7 @@
   };
   function element(tag, cls, parent) {
     const node = document.createElement(tag);
-    node.className = cls;
+    if (cls) node.className = cls;
     if (parent) parent.appendChild(node);
     return node;
   }
@@ -74,18 +74,20 @@
     const lang = () => document.documentElement.lang === 'en' ? 'en' : 'tr';
     const t = key => words[lang()][key];
     const ui = element('section', 'planning-persistence');
+    ui.setAttribute('data-no-translate', 'true');
     root.prepend(ui);
-    const title = element('h3', '', ui), privacy = element('p', 'planning-hint', ui);
+    const title = element('h2', '', ui), privacy = element('p', 'planning-hint', ui);
     const controls = element('div', 'planning-persistence-actions', ui);
     const undo = element('button', 'planning-undo', controls);
     const redo = element('button', 'planning-redo', controls);
-    const clear = element('button', 'planning-clear', controls);
+    const clear = element('button', 'planning-clear btn-danger-ghost', controls);
     [undo, redo, clear].forEach(button => { button.type = 'button'; });
     const status = element('p', 'planning-persistence-status', ui);
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
     let statusKey = 'empty', locked = false, replaying = false;
-    let history = [], position = -1, lastSerialized = '';
+    let history = [], position = -1, lastSerialized = '', historyTimer = null;
+
     function showStatus(key) { statusKey = key; status.textContent = t(key); }
     function labels() {
       title.textContent = t('title'); privacy.textContent = t('privacy');
@@ -177,12 +179,12 @@
         apply(parsed);
         showStatus('loaded');
       } catch (_) {
-        // Keep an unreadable record intact until the user chooses to remove it.
         locked = true; showStatus('bad');
       }
     }
     remember(snapshot());
-    function capture() {
+    function captureImmediate() {
+      clearTimeout(historyTimer);
       if (replaying) return;
       const s = snapshot();
       const json = serialize(s);
@@ -193,14 +195,22 @@
       }
       if (remember(s)) persist(s);
     }
-    root.addEventListener('input', capture);
-    root.addEventListener('change', capture);
+    function captureDebounced() {
+      if (replaying) return;
+      const s = snapshot();
+      persist(s);
+      clearTimeout(historyTimer);
+      historyTimer = setTimeout(() => { remember(snapshot()); }, 450);
+    }
+    root.addEventListener('input', captureDebounced);
+    root.addEventListener('change', captureImmediate);
     root.addEventListener('click', event => {
       if (replaying || ui.contains(event.target)) return;
       const button = event.target.closest('button');
-      if (button && (button.classList.contains('planning-add') || button.classList.contains('planning-remove'))) capture();
+      if (button && (button.classList.contains('planning-add') || button.classList.contains('planning-remove'))) captureImmediate();
     });
     function navigateHistory(delta) {
+      clearTimeout(historyTimer);
       const next = position + delta;
       if (next < 0 || next >= history.length) return;
       try {
@@ -213,6 +223,7 @@
     redo.addEventListener('click', () => navigateHistory(1));
     clear.addEventListener('click', () => {
       if (!window.confirm(t('confirm'))) return;
+      clearTimeout(historyTimer);
       try {
         localStorage.removeItem(KEY);
         apply(initial);
@@ -220,7 +231,7 @@
         remember(snapshot()); showStatus('cleared'); labels();
       } catch (_) { showStatus('unavailable'); }
     });
-    new MutationObserver(labels).observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
+    window.addEventListener('su:langchange', labels);
     labels();
   };
 })();

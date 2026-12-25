@@ -40,14 +40,16 @@
     return node;
   }
   function hundredths(raw) {
-    if (!/^(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/.test(raw)) return null;
-    const parts = raw.split('.');
+    const s = String(raw || '').trim().replace(',', '.');
+    if (!/^(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/.test(s)) return null;
+    const parts = s.split('.');
     const n = Number(parts[0] || '0') * 100 + Number(((parts[1] || '') + '00').slice(0, 2));
     return Number.isSafeInteger(n) && n >= 0 && n <= 400 ? n : null;
   }
   function halves(raw, min, max) {
-    if (raw.trim() === '') return null;
-    const value = Number(raw);
+    const s = String(raw || '').trim().replace(',', '.');
+    if (s === '') return null;
+    const value = Number(s);
     if (!Number.isFinite(value) || value < min || value > max || !Number.isInteger(value * 2)) return null;
     return value * 2;
   }
@@ -56,7 +58,6 @@
   }
   function solve(pastHundred, pastHalf, targetHundred, courses) {
     const totalNewHalf = courses.reduce((sum, course) => sum + course.half, 0);
-    // Each grade-point sum is stored in tenths times half-credit units.
     const required = Math.ceil((targetHundred * (pastHalf + totalNewHalf) - pastHundred * pastHalf) / 10);
     const max = totalNewHalf * 40;
     if (required > max) return null;
@@ -89,6 +90,9 @@
       semester: bestSum / (totalNewHalf * 10)
     };
   }
+  if (typeof window !== 'undefined') window.suSolveGradePlan = solve;
+  if (typeof document === 'undefined') return;
+
   window.suSolverInit = function suSolverInit(root) {
     if (!root || root.dataset.solverInitialized === 'true') return;
     root.dataset.solverInitialized = 'true';
@@ -143,7 +147,11 @@
       text(prefLabel, 'span', '', 'preferred');
       const select = el('select', '', prefLabel);
       const none = el('option', '', select); none.value = '';
-      grades.forEach(([letter, points]) => { const option = el('option', '', select); option.value = String(points); option.textContent = letter + ' (' + (points / 10).toFixed(1) + ')'; });
+      grades.forEach(([letter, points]) => {
+        const option = el('option', '', select);
+        option.value = String(points);
+        option.textContent = letter + ' (' + (points / 10).toFixed(1) + ')';
+      });
       const remove = text(row, 'button', 'planning-solver-remove', 'remove'); remove.type = 'button';
       const record = {row, legend, name, credit, select, none, remove}; rows.push(record);
       remove.addEventListener('click', () => {
@@ -189,8 +197,16 @@
       state = {kind: 'found', solution, names: rows.map(row => row.name.value.trim()), hasPreferences: data.some(row => row.preference !== null)};
       render();
     });
+    window.addEventListener('su:prefill-planning-gpa', event => {
+      const {gpa, credits} = event.detail || {};
+      if (typeof gpa === 'number' && Number.isFinite(gpa)) current.value = gpa.toFixed(2);
+      if (typeof credits === 'number' && Number.isFinite(credits) && credits >= 0 && credits <= 1000 && Number.isInteger(credits * 2)) {
+        past.value = String(credits);
+      }
+      clearResult('changed');
+    });
     addRow(); updateLabels(); render();
-    new MutationObserver(() => { updateLabels(); render(); }).observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
+    window.addEventListener('su:langchange', () => { updateLabels(); render(); });
   };
   const root = document.getElementById('solver-tools');
   if (root) window.suSolverInit(root);

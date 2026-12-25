@@ -1,0 +1,8 @@
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+_site/
+.vscode/
+.idea/
+node_modules/

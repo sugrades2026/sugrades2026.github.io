@@ -10,7 +10,7 @@
       courseCredit: 'Ders kredisi', courseGrade: 'Tahmini not katsayısı (0–4)', addCourse: '+ Ders ekle', remove: 'Dersi kaldır',
       course: 'Ders', gradeOptional: 'Katsayılar öngörülen genel GPA için gereklidir; hedef dönem GPA’sı için boş bırakılabilir.',
       waitTarget: 'Hedefi görmek için mevcut bilgilerini, hedefi ve dönem kredilerini gir.', invalidTarget: 'GPA değerleri 0–4 arasında, ders kredileri sıfırdan büyük olmalı. Önceki kredin varsa mevcut GPA’nı da gir.', invalidGrade: 'Her tahmini not katsayısı 0–4 arasında olmalı.',
-      required: 'Hedef için gereken dönem GPA’sı', projected: 'Girilen derslerle tahmini genel GPA', missingGrades: 'Tahmini genel GPA için her dersin not katsayısını gir.', unreachable: 'Bu kredi yüküyle hedefe yalnızca bu dönemde ulaşmak mümkün görünmüyor (gereken dönem GPA’sı 4.00 üzeri).', already: 'Bu dönem 0.00 ortalamayla bile hedef karşılanır.', rounded: 'Mevcut GPA iki basamağa yuvarlanmışsa sonuç küçük farklar gösterebilir. Bu hesap yeni dersler varsayar; tekrarları ayrı hesapla.',
+      required: 'Hedef için gereken dönem GPA’sı', projected: 'Girilen derslerle tahmini genel GPA', missingGrades: 'Tahmini genel GPA için her dersin not katsayısını gir.', unreachable: 'Bu kredi yüküyle hedefe yalnızca bu dönemde ulaşmak mümkün görünmüyor (gereken dönem GPA’sı 4,00 üzeri).', already: 'Bu dönem 0,00 ortalamayla bile hedef karşılanır.', rounded: 'Mevcut GPA iki basamağa yuvarlanmışsa sonuç küçük farklar gösterebilir. Bu hesap yeni dersler varsayar; tekrarları ayrı hesapla.',
       repeat: 'Ders tekrarı etkisi', repeatHint: 'Aynı kodlu, aynı kredili ve önceki notu GPA hesabında bulunan tek bir dersin değişimini tahmin et.', oldGrade: 'Önceki not katsayısı (0–4)', newGrade: 'Yeni not katsayısı (0–4)', repeatedCredit: 'Tekrarlanan dersin SÜ kredisi',
       waitRepeat: 'Tekrar etkisini görmek için tüm alanları doldur.', invalidRepeat: 'GPA ve not katsayıları 0–4 arasında olmalı; toplam ve ders kredisi sıfırdan büyük, ders kredisi toplam krediden fazla olmamalı.', incompatibleRepeat: 'Mevcut GPA, kredi ve eski not birbirleriyle uyuşmuyor. GPA kredisine dahil edilmiş doğru eski notu kontrol et.', repeatResult: 'Tekrar sonrası tahmini genel GPA', difference: 'Tahmini değişim', repeatNote: 'Eski dersin kredisi ve notu mevcut GPA içinde kabul edilir; yeni not eski notun yerini alır, kredi aynı kalır. Tekrar hakkı, eşdeğer ders ve diğer kurallar kontrol edilmez. Yuvarlama sonucu değiştirebilir.',
       withdrawal: 'Dersten çekilme senaryosu', withdrawalHint: 'GPA’ya dahil bir ders çıkarıldığında yalnızca dönem ortalamasının nasıl değişebileceğini karşılaştır.', semesterGpa: 'Mevcut dönem GPA’sı', semesterCredit: 'Dönemin GPA kredisi', withdrawnCredit: 'Çıkarılacak dersin kredisi', withdrawnGrade: 'Dersin mevcut not katsayısı (0–4)',
@@ -192,10 +192,22 @@
     withdrawal.form.addEventListener('input', updateWithdrawal);
     updateWithdrawal();
 
-    const observer = new MutationObserver(() => {
+    window.addEventListener('su:prefill-planning-gpa', event => {
+      const {gpa, credits} = event.detail || {};
+      if (typeof gpa === 'number' && Number.isFinite(gpa) && typeof credits === 'number' && credits > 0) {
+        current.value = gpa.toFixed(2);
+        completed.value = String(credits);
+        repeatGpa.value = gpa.toFixed(2);
+        repeatCredits.value = String(credits);
+        updateTarget();
+        updateRepeat();
+        target.form.dispatchEvent(new Event('input', {bubbles: true}));
+      }
+    });
+
+    window.addEventListener('su:langchange', () => {
       bindings.forEach(([node, key]) => { node.textContent = msg(key); });
       labelRows(); updateTarget(); updateRepeat(); updateWithdrawal();
     });
-    observer.observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
   };
 })();

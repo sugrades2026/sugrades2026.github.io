@@ -1,11 +1,11 @@
-/* Explicitly shared GPA rows; data is decoded and applied only in this browser. */
+/* Explicitly shared GPA rows; payload lives in the URL fragment (#) so it is never sent to servers. */
 (() => {
   'use strict';
   const MAX_ROWS = 100, MAX_PAYLOAD = 12000, MAX_CODE = 120;
   const allowedGrades = new Set(['', 'A', 'A−', 'B+', 'B', 'B−', 'C+', 'C', 'C−', 'D+', 'D', 'F', 'NA', 'NA_OUT', 'P / S / U / T / W']);
   const labels = {
     title: ['GPA senaryosunu paylaş', 'Share a GPA scenario'],
-    privacy: ['Bağlantıyı alan herkes içindeki dersleri, kredileri ve notları görebilir. Bağlantı tarayıcı geçmişine veya site sunucusu kayıtlarına da geçebilir. Özel bilgi paylaşma.', 'Anyone with the link can see its courses, credits and grades. The link may also appear in browser history or site server logs. Do not share private information.'],
+    privacy: ['Bağlantı yalnızca URL parçasında (#) tutulur ve sunucuya gönderilmez; ancak bağlantıyı alan herkes içindeki dersleri ve notları görebilir ve tarayıcı geçmişinde saklanabilir. Özel bilgi paylaşma.', 'The link stays inside the URL fragment (#) and is not sent to servers; however, anyone with the link can view its courses and grades and it may appear in browser history. Do not share private information.'],
     create: ['Bağlantı oluştur', 'Create link'],
     png: ['PNG özeti indir', 'Download PNG summary'],
     pngInfo: ['Görsel derslerini ve notlarını içerir; yalnız güvendiğin kişilerle paylaş. En fazla 30 ders gösterilir; uzun ders adları kısaltılabilir.', 'The image contains your courses and grades; share it only with people you trust. Up to 30 courses are shown; long course names may be shortened.'],
@@ -13,9 +13,12 @@
     pngFail: ['Görsel oluşturulamadı. Lütfen tekrar dene.', 'The image could not be created. Please try again.'],
     pngScore: ['GPA özeti', 'GPA summary'],
     pngCourse: ['Ders', 'Course'],
-    pngCredit: ['SU kredisi', 'SU credits'],
+    pngCredit: ['SÜ kredisi', 'SU credits'],
     pngGrade: ['Harf notu', 'Grade'],
     url: ['Paylaşım bağlantısı', 'Share link'],
+    copy: ['Bağlantıyı kopyala', 'Copy link'],
+    copied: ['Bağlantı panoya kopyalandı.', 'Link copied to clipboard.'],
+    copyFail: ['Otomatik kopyalanamadı; bağlantı seçildi, Ctrl/Cmd+C ile kopyalayabilirsin.', 'Could not copy automatically; the link is selected so you can press Ctrl/Cmd+C.'],
     select: ['Bağlantıyı seç', 'Select link'],
     empty: ['Paylaşmak için önce ders bilgilerini gir.', 'Enter course information before sharing.'],
     invalid: ['Ders bilgilerinden biri geçersiz veya bağlantı çok uzun. Kontrol edip tekrar dene.', 'A course entry is invalid or the link is too long. Check the entries and try again.'],
@@ -38,6 +41,7 @@
   if (!container || !rowArea || !addRow) return;
 
   const panel = create('section', 'share-panel');
+  panel.setAttribute('data-no-translate', 'true');
   const heading = create('h3', 'share-title');
   const privacy = create('p', 'share-privacy');
   const make = create('button', 'share-create picker-button'); make.type = 'button';
@@ -45,27 +49,39 @@
   const pngInfo = create('p', 'share-png-info');
   const outputLabel = create('label', 'share-label'); outputLabel.htmlFor = 'share-url';
   const output = create('textarea', 'share-url'); output.id = 'share-url'; output.readOnly = true; output.rows = 3; output.spellcheck = false;
+  const urlActions = create('div', 'share-url-actions');
+  const copyButton = create('button', 'share-copy picker-button btn-primary-sm'); copyButton.type = 'button';
   const selectButton = create('button', 'share-select picker-button'); selectButton.type = 'button';
+  urlActions.append(copyButton, selectButton);
   const outputGroup = create('div', 'share-output'); outputGroup.hidden = true;
-  outputGroup.append(outputLabel, output, selectButton);
+  outputGroup.append(outputLabel, output, urlActions);
   const status = create('p', 'share-status'); status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
   panel.append(heading, privacy, make, outputGroup, pngInfo, png, status);
   container.append(panel);
 
-  const dialog = create('dialog', 'share-dialog'); dialog.setAttribute('aria-labelledby', 'share-dialog-title');
+  const dialog = create('dialog', 'share-dialog');
+  dialog.setAttribute('aria-labelledby', 'share-dialog-title');
+  dialog.setAttribute('aria-modal', 'true');
+  dialog.setAttribute('data-no-translate', 'true');
+  const head = create('div', 'dialog-head');
   const dialogTitle = create('h2', 'share-dialog-title'); dialogTitle.id = 'share-dialog-title';
+  const closeX = create('button', 'dialog-x'); closeX.type = 'button'; closeX.textContent = '×';
+  head.append(dialogTitle, closeX);
   const intro = create('p', 'share-review');
   const preview = create('ol', 'share-preview');
   const actions = create('div', 'share-actions');
   const confirm = create('button', 'share-confirm add'); confirm.type = 'button';
   const cancel = create('button', 'share-cancel report-close'); cancel.type = 'button';
-  actions.append(confirm, cancel); dialog.append(dialogTitle, intro, preview, actions); document.body.append(dialog);
+  actions.append(confirm, cancel);
+  dialog.append(head, intro, preview, actions);
+  document.body.append(dialog);
   let statusKey = '', incoming = null;
 
   function localize() {
     heading.textContent = t('title'); privacy.textContent = t('privacy'); make.textContent = t('create');
     png.textContent = t('png'); pngInfo.textContent = t('pngInfo');
-    outputLabel.textContent = t('url'); selectButton.textContent = t('select'); dialogTitle.textContent = t('preview');
+    outputLabel.textContent = t('url'); copyButton.textContent = t('copy'); selectButton.textContent = t('select');
+    dialogTitle.textContent = t('preview'); closeX.setAttribute('aria-label', t('close'));
     intro.textContent = t(incoming === false ? 'malformed' : 'review'); confirm.textContent = t('add');
     cancel.textContent = t(incoming === false ? 'close' : 'cancel');
     status.textContent = statusKey ? t(statusKey) : '';
@@ -120,12 +136,23 @@
       if (encoded.length > MAX_PAYLOAD) throw new Error('size');
       const url = new URL(location.href);
       url.search = '';
-      url.searchParams.set('share', encoded);
-      url.hash = '#/gpa';
+      url.hash = `#/gpa?share=${encoded}`;
       output.value = url.href;
       outputGroup.hidden = false;
       setStatus('');
     } catch (_) { setStatus('invalid'); }
+  });
+  copyButton.addEventListener('click', async () => {
+    if (!output.value) return;
+    try {
+      if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') throw new Error('no-clipboard');
+      await navigator.clipboard.writeText(output.value);
+      setStatus('copied');
+    } catch (_) {
+      output.focus();
+      output.select();
+      setStatus('copyFail');
+    }
   });
   png.addEventListener('click', () => {
     const rows = readRows();
@@ -175,10 +202,10 @@
   });
   selectButton.addEventListener('click', () => { output.focus(); output.select(); });
   cancel.addEventListener('click', () => dialog.close());
+  closeX.addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
   confirm.addEventListener('click', () => {
     if (!Array.isArray(incoming)) return;
-    // Validate again and never reuse or clear existing inputs.
     if (incoming.length > MAX_ROWS || !incoming.every(validate)) { incoming = false; localize(); confirm.hidden = true; preview.replaceChildren(); return; }
     for (const [code, credit, grade, estimated] of incoming) {
       addRow.click();
@@ -193,20 +220,40 @@
     }
     incoming = null; dialog.close(); setStatus('added');
   });
-  new MutationObserver(localize).observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
+  window.addEventListener('su:langchange', localize);
   localize();
-  // Merely opening a link never changes GPA rows. Import always requires confirmation.
-  const search = location.search;
-  if (search.includes('share=')) {
+
+  function extractShareFromLocation() {
+    const hashQ = location.hash.includes('?') ? location.hash.slice(location.hash.indexOf('?')) : '';
+    if (hashQ.includes('share=')) return {rawQuery: hashQ, fromSearch: false};
+    if (location.search.includes('share=')) return {rawQuery: location.search, fromSearch: true};
+    return null;
+  }
+
+  function handleIncomingShare() {
+    const found = extractShareFromLocation();
+    if (!found) return;
     try {
-      if (search.length > MAX_PAYLOAD + 2000) throw new Error('size');
-      const params = new URLSearchParams(search), all = params.getAll('share');
+      if (found.rawQuery.length > MAX_PAYLOAD + 2000) throw new Error('size');
+      const params = new URLSearchParams(found.rawQuery);
+      const all = params.getAll('share');
       if (all.length !== 1) throw new Error('invalid');
       incoming = decode(all[0]);
     } catch (_) { incoming = false; }
+    // Scrub legacy query-param or fragment payload from the URL bar once loaded into preview dialog.
+    try {
+      const clean = new URL(location.href);
+      clean.search = '';
+      clean.hash = '#/gpa';
+      history.replaceState(null, '', clean.href);
+    } catch (_) {}
     confirm.hidden = incoming === false;
     localize();
-    dialog.showModal();
+    if (!dialog.open) dialog.showModal();
     cancel.focus();
   }
+
+  window.suShareCodec = {encode, decode, validate};
+  window.addEventListener('hashchange', handleIncomingShare);
+  handleIncomingShare();
 })();

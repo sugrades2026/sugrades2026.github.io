@@ -2,6 +2,24 @@
 (() => {
   'use strict';
   const pages = ['home', 'course', 'gpa', 'diploma', 'planning', 'finals'];
+  const pageTitles = {
+    tr: {
+      home: 'su.grades | Sabancı GPA ve Not Hesaplama',
+      course: 'Ders Notu Hesaplama · su.grades',
+      gpa: 'GPA Hesaplama · su.grades',
+      diploma: 'Mezuniyet Ortalaması · su.grades',
+      planning: 'Akademik Planlama · su.grades',
+      finals: 'Final Sınav Programı · su.grades'
+    },
+    en: {
+      home: 'su.grades | Sabancı GPA & Grade Calculator',
+      course: 'Course Grade Calculator · su.grades',
+      gpa: 'GPA Calculator · su.grades',
+      diploma: 'Graduation Average · su.grades',
+      planning: 'Academic Planning · su.grades',
+      finals: 'Final Exam Schedule · su.grades'
+    }
+  };
   const menu = document.querySelector('#menuPanel');
   const toggle = document.querySelector('#menuToggle');
   const menuButtons = pages.map(page => document.querySelector('#tab-' + page));
@@ -11,6 +29,13 @@
   let closeTimer;
   let hoverOpened = false;
   let suppressHover = false;
+
+  function updateDocumentTitle(page = currentPage || 'home') {
+    const lang = document.documentElement.lang === 'en' ? 'en' : 'tr';
+    const nextTitle = pageTitles[lang][page] || pageTitles[lang].home;
+    if (document.title !== nextTitle) document.title = nextTitle;
+  }
+
   function openMenu(fromHover = false) {
     clearTimeout(closeTimer);
     if (menu.hidden) hoverOpened = fromHover;
@@ -46,7 +71,8 @@
     if (!wrap.contains(event.relatedTarget)) scheduleClose();
   });
   function pageFromHash() {
-    const part = location.hash.replace(/^#\/?/, '').replace(/\/$/, '');
+    const raw = location.hash.replace(/^#\/?/, '');
+    const part = raw.split('?')[0].replace(/\/$/, '');
     return pages.includes(part) ? part : 'home';
   }
   function showPage(page, focusHeading = false) {
@@ -62,14 +88,13 @@
       if (id === page) button.setAttribute('aria-current', 'page');
       else button.removeAttribute('aria-current');
     });
+    updateDocumentTitle(page);
     closeMenu();
     if (changed) {
       window.scrollTo(0, 0);
       window.dispatchEvent(new CustomEvent('su:navigate', {detail: {page}}));
     }
     // Do not move focus on first load, when a dialog or the browser may own it.
-    // Subsequent view changes need a predictable destination for keyboard and
-    // assistive-technology users after the menu itself has been hidden.
     if ((changed && hadPage) || focusHeading) {
       const heading = document.querySelector(page === 'home' ? '#home h1' : '#heading-' + page + ' h1');
       if (heading && !document.querySelector('dialog[open]')) {
@@ -80,9 +105,10 @@
   }
   function navigate(page) {
     const hash = page === 'home' ? '#/' : '#/' + page;
-    if (location.hash === hash) showPage(page, true);
+    if (location.hash.split('?')[0] === hash) showPage(page, true);
     else location.hash = hash;
   }
+  window.suNavigate = navigate;
   menuButtons.forEach((button, i) => button.addEventListener('click', () => navigate(pages[i])));
   toggle.addEventListener('click', event => {
     if (menu.hidden) openMenu();
@@ -97,5 +123,7 @@
   });
   document.querySelector('#openReport').addEventListener('click', () => closeMenu());
   window.addEventListener('hashchange', () => showPage(pageFromHash()));
+  window.addEventListener('su:langchange', () => updateDocumentTitle());
+  new MutationObserver(() => updateDocumentTitle()).observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
   showPage(pageFromHash());
 })();

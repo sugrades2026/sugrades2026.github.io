@@ -5,10 +5,13 @@ const MAX_CHARS = 300000;
 const MAX_CANDIDATES = 30;
 const PARSE_TIMEOUT = 25000;
 
-/* This deliberately recognises only explicit percentages adjacent to known labels.
+/* Recognizes explicit percentages adjacent to common FENS/FASS/SBS/VA assessment labels.
    A candidate is a suggestion, never an authoritative assessment. */
-const LABEL = String.raw`(?:lecture\s+attendance|recitation\s+attendance|group\s+project|grup\s+projesi|ara\s+s[ıi]nav|final\s+(?:exam|s[ıi]nav[ıi])|mid[- ]?term(?:\s+exam)?|exam|vize|final|quizzes|quiz|homeworks?|home\s*work|assignments?|[öo]dev(?:ler)?|recitations?|recitation|laboratory|laboratuvar|labs?|participation|attendance|kat[ıi]l[ıi]m|devam|projects?|proje(?:ler)?|presentations?|sunum)`;
-const candidateRE = new RegExp(String.raw`(${LABEL})(?:\s+(?:no\.?\s*)?(\d{1,2})(?=\s|[:\-–—=]))?\s*[:\-–—=]?\s*(?:\(\s*)?(?:(\d{1,3}(?:[.,]\d{1,2})?)\s*%|%\s*(\d{1,3}(?:[.,]\d{1,2})?))`, 'giu');
+const LABEL = String.raw`(?:lecture\s+attendance|recitation\s+attendance|group\s+project|grup\s+projesi|term\s+project|final\s+project|case\s+stud(?:y|ies)|take[- ]?home(?:\s+exam)?|response\s+papers?|term\s+papers?|research\s+papers?|reaction\s+papers?|ara\s+s[ıi]nav|final\s+(?:exam|s[ıi]nav[ıi]|paper|project)|mid[- ]?term(?:\s+exam)?|exams?|vize(?:ler)?|final|quizzes|quiz(?:ler)?|homeworks?|home\s*work|assignments?|[öo]dev(?:ler)?|recitations?|recitation|laboratory|laboratuvar|labs?|participation|attendance|kat[ıi]l[ıi]m|devam|projects?|proje(?:ler)?|presentations?|sunum(?:lar)?|essays?|papers?|reports?|rapor(?:lar)?|discussions?|tart[ıi][şs]ma|readings?|okuma(?:lar)?|studios?|st[üu]dyo|workshops?|[çc]al[ıi][şs]tay|reflections?|peer\s+(?:review|evaluation))`;
+const candidateRE = new RegExp(
+  String.raw`(${LABEL})(?:\s+(?:no\.?\s*)?(\d{1,2})(?=\s|[:\-–—=.]|$))?\s*(?:[:\-–—=]|[.·…]{2,})?\s*(?:\(\s*)?(?:(\d{1,3}(?:[.,]\d{1,2})?)\s*%|%\s*(\d{1,3}(?:[.,]\d{1,2})?))`,
+  'giu'
+);
 
 export function extractAssessmentCandidates(text) {
   const results = [];
@@ -31,6 +34,45 @@ export function extractAssessmentCandidates(text) {
   return results;
 }
 
+export function buildTemplateShareMessage({ code = '', components = [], lang = 'tr' } = {}) {
+  const cleanText = (v, max) => String(v || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+  const cleanCode = cleanText(code, 40).toUpperCase();
+  const rows = Array.isArray(components)
+    ? components
+        .map(item => ({
+          name: cleanText(item && item.name, 60),
+          weight: Number(item && item.weight)
+        }))
+        .filter(item => item.name && Number.isFinite(item.weight) && item.weight > 0 && item.weight <= 100)
+        .slice(0, 30)
+    : [];
+  const en = lang === 'en';
+  const lines = rows.map(item => {
+    const w = Number(item.weight.toFixed(2));
+    return en ? `- ${item.name}: ${w}%` : `- ${item.name}: %${w}`;
+  });
+  if (en) {
+    return [
+      '[New course template suggestion]',
+      `Course code: ${cleanCode || '(please enter course code)'}`,
+      'Semester: (e.g. Fall / Spring 2026–2027)',
+      'Assessment weights (total 100%, no personal grades included):',
+      ...lines,
+      '',
+      'Notes (optional letter thresholds, special F/NA rules, or syllabus source):'
+    ].join('\n');
+  }
+  return [
+    '[Yeni ders şablonu önerisi]',
+    `Ders kodu: ${cleanCode || '(lütfen ders kodunu yaz)'}`,
+    'Dönem: (örn. 2026–2027 Güz / Bahar)',
+    'Değerlendirme ağırlıkları (toplam %100, kişisel not içermez):',
+    ...lines,
+    '',
+    'Ek not (varsa harf sınırları, özel F/NA koşulu veya syllabus kaynağı):'
+  ].join('\n');
+}
+
 if (typeof document !== 'undefined') {
   initPdfImport();
 }
@@ -41,7 +83,9 @@ function initPdfImport() {
   if (!anchor) return;
 
   const tr = {
-    open: 'Syllabus PDF’inden ağırlık bul', title: 'Syllabus PDF’ini incele',
+    open: 'Syllabus PDF’inden ağırlık bul',
+    helper: 'Metin tabanlı PDF’ler yalnızca bu cihazda okunur; sunucuya gönderilmez.',
+    title: 'Syllabus PDF’ini incele',
     description: 'PDF yalnızca bu cihazda okunur; sunucuya gönderilmez. Bulunan yüzdeler öneridir, syllabus ve dönem bilgisiyle karşılaştır.',
     reading: 'PDF inceleniyor…', noText: 'PDF’de okunabilir metin bulunamadı. Taranmış veya görsel içeren dosyalar desteklenmiyor; ağırlıkları elle girebilirsin.',
     noCandidates: 'Açıkça yazılmış değerlendirme yüzdesi bulunamadı. Ağırlıkları elle girebilirsin.',
@@ -50,12 +94,16 @@ function initPdfImport() {
     timeout: 'PDF incelemesi zaman aşımına uğradı. Daha küçük bir dosya dene.',
     help: 'Kullanılacak satırları seçip ad ve yüzdelerini kontrol et. Toplamın %100 olması gerekir. Uygulama mevcut özel ders alanlarının üzerine yazar.',
     label: 'Değerlendirme adı', weight: 'Ağırlık %', use: 'Bu satırı kullan', total: 'Seçilen toplam',
-    close: 'Vazgeç', apply: 'Seçilenleri özel derse uygula', applied: 'Öneriler özel ders alanlarına aktarıldı. Hesaplamadan önce syllabus ile tekrar karşılaştır.',
+    close: 'Vazgeç', closeX: 'Kapat', apply: 'Seçilenleri özel derse uygula', applied: 'Öneriler özel ders alanlarına aktarıldı. Hesaplamadan önce syllabus ile tekrar karşılaştır.',
+    shareTemplate: 'Bu şablonu su.grades’le paylaş ve destekte bulun',
+    shareSubject: 'su.grades · Yeni ders şablonu önerisi',
     invalid: 'En az bir geçerli değerlendirme seç ve seçilen ağırlıkların toplamını %100 yap.',
-    scanned: 'Seçilen dosya geçerli bir PDF değil.', loadingLibrary: 'PDF okuma aracı yüklenemedi; internet bağlantını kontrol edip tekrar dene.',
+    scanned: 'Seçilen dosya geçerli bir PDF değil.', loadingLibrary: 'PDF okuma aracı yüklenemedi; internet bağlantını kontrol edip tekrar dene.'
   };
   const en = {
-    open: 'Find weights in syllabus PDF', title: 'Review syllabus PDF',
+    open: 'Find weights in syllabus PDF',
+    helper: 'Text-based PDFs are read locally in your browser; nothing is uploaded.',
+    title: 'Review syllabus PDF',
     description: 'The PDF is read only on this device; it is not sent to a server. Detected percentages are suggestions: compare them with your syllabus and semester.',
     reading: 'Reading PDF…', noText: 'No readable text was found. Scanned or image-only PDFs are not supported; you can enter weights manually.',
     noCandidates: 'No explicit assessment percentages were found. You can enter the weights manually.',
@@ -64,35 +112,46 @@ function initPdfImport() {
     timeout: 'Reading the PDF timed out. Try a smaller file.',
     help: 'Select the rows to use and review their names and percentages. The total must be 100%. Applying replaces your current custom course fields.',
     label: 'Assessment name', weight: 'Weight %', use: 'Use this row', total: 'Selected total',
-    close: 'Cancel', apply: 'Apply selection to custom course', applied: 'Suggestions were added to your custom course. Compare them with the syllabus before calculating.',
+    close: 'Cancel', closeX: 'Close', apply: 'Apply selection to custom course', applied: 'Suggestions were added to your custom course. Compare them with the syllabus before calculating.',
+    shareTemplate: 'Share this template with su.grades to help out',
+    shareSubject: 'su.grades · New course template suggestion',
     invalid: 'Select at least one valid assessment and make sure the selected weights total 100%.',
-    scanned: 'The selected file is not a valid PDF.', loadingLibrary: 'The PDF reader could not be loaded. Check your connection and try again.',
+    scanned: 'The selected file is not a valid PDF.', loadingLibrary: 'The PDF reader could not be loaded. Check your connection and try again.'
   };
-  const strings = () => document.documentElement.lang === 'en' ? en : tr;
+  const isEn = () => document.documentElement.lang === 'en';
+  const strings = () => isEn() ? en : tr;
   const setText = (node, value) => { if (node.textContent !== value) node.textContent = value; };
+
   const button = document.createElement('button');
   button.type = 'button'; button.className = 'picker-button'; button.id = 'pdfImportOpen';
+  button.setAttribute('data-no-translate', 'true');
+  const helper = document.createElement('p');
+  helper.className = 'pdf-helper-note';
+  helper.setAttribute('data-no-translate', 'true');
   const fileInput = document.createElement('input');
   fileInput.type = 'file'; fileInput.accept = '.pdf,application/pdf'; fileInput.hidden = true; fileInput.id = 'pdfImportFile';
-  anchor.after(button, fileInput);
+  anchor.after(button, helper, fileInput);
 
-  const css = document.createElement('style');
-  css.textContent = '.pdf-import-dialog{max-height:min(85vh,850px);overflow:auto}.pdf-import-dialog .pdf-status{min-height:1.4em;font-size:13px}.pdf-import-dialog .pdf-candidate{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(60px,100px);gap:8px;align-items:end;padding:12px 0;border-bottom:1px solid #d8e0ee}.pdf-import-dialog .pdf-candidate label{margin:0}.pdf-import-dialog .pdf-candidate input[type=checkbox]{width:auto;min-height:36px}.pdf-import-dialog .pdf-context{grid-column:2/-1;font-size:11px;line-height:1.4;overflow-wrap:anywhere;opacity:.75}.pdf-import-dialog .pdf-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pdf-import-dialog .pdf-actions button{margin-top:4px}.pdf-import-dialog .pdf-total{font-weight:700;font-size:13px}.pdf-import-dialog .pdf-notice{font-size:13px;line-height:1.5}html[data-theme="dark"] .pdf-import-dialog .pdf-candidate{border-color:#383838}@media(max-width:480px){.pdf-import-dialog{padding:18px}.pdf-import-dialog .pdf-candidate{grid-template-columns:24px minmax(0,1fr) 70px}}';
-  document.head.append(css);
   const dialog = document.createElement('dialog');
-  dialog.className = 'picker-dialog pdf-import-dialog'; dialog.id = 'pdfImportDialog';
+  dialog.className = 'picker-dialog pdf-import-dialog';
+  dialog.id = 'pdfImportDialog';
   dialog.setAttribute('aria-labelledby', 'pdfImportTitle');
-  /* Fixed markup only; PDF content and file names are always assigned via textContent/value. */
-  dialog.innerHTML = '<h2 id="pdfImportTitle"></h2><p class="pdf-description"></p><p class="pdf-status" role="status" aria-live="polite"></p><p class="pdf-notice"></p><div class="pdf-candidates"></div><p class="pdf-total"></p><div class="pdf-actions"><button type="button" class="add pdf-apply"></button><button type="button" class="report-close pdf-close"></button></div>';
+  dialog.setAttribute('aria-modal', 'true');
+  dialog.setAttribute('data-no-translate', 'true');
+  /* Fixed static markup only; PDF content is always assigned via textContent/value. */
+  dialog.innerHTML = '<div class="dialog-head"><h2 id="pdfImportTitle"></h2><button type="button" class="dialog-x pdf-close-x"></button></div><p class="pdf-description"></p><p class="pdf-status" role="status" aria-live="polite"></p><p class="pdf-notice"></p><div class="pdf-candidates"></div><p class="pdf-total"></p><div class="pdf-actions"><button type="button" class="add pdf-apply"></button><button type="button" class="report-close pdf-close"></button></div>';
   document.body.append(dialog);
-  const title = $('#pdfImportTitle', dialog), description = $('.pdf-description', dialog), status = $('.pdf-status', dialog);
+  const title = $('#pdfImportTitle', dialog), closeX = $('.pdf-close-x', dialog), description = $('.pdf-description', dialog), status = $('.pdf-status', dialog);
   const notice = $('.pdf-notice', dialog), list = $('.pdf-candidates', dialog), total = $('.pdf-total', dialog);
   const apply = $('.pdf-apply', dialog), close = $('.pdf-close', dialog);
+  closeX.textContent = '×';
   let statusKey = '', results = [], generation = 0, activeTask = null;
+
   const localize = () => {
     const t = strings();
-    setText(button, t.open); setText(title, t.title); setText(description, t.description);
+    setText(button, t.open); setText(helper, t.helper); setText(title, t.title); setText(description, t.description);
     setText(close, t.close); setText(apply, t.apply);
+    closeX.setAttribute('aria-label', t.closeX);
     setText(status, statusKey ? t[statusKey] : '');
     setText(notice, results.length ? t.help : '');
     list.querySelectorAll('.pdf-candidate').forEach(row => {
@@ -109,19 +168,21 @@ function initPdfImport() {
   function updateTotal() {
     const selected = selectedRows();
     const sum = selected.reduce((acc, row) => acc + (Number(row.querySelector('.pdf-weight').value) || 0), 0);
-    setText(total, results.length ? `${strings().total}: %${Number(sum.toFixed(2))}` : '');
+    const formatted = Number(sum.toFixed(2)).toLocaleString(isEn() ? 'en-US' : 'tr-TR', {maximumFractionDigits: 2});
+    const pct = isEn() ? `${formatted}%` : `%${formatted}`;
+    setText(total, results.length ? `${strings().total}: ${pct}` : '');
     apply.hidden = !results.length;
   }
   function drawResults() {
     list.replaceChildren();
-    results.forEach((candidate, i) => {
+    results.forEach(candidate => {
       const row = document.createElement('div'); row.className = 'pdf-candidate';
       const check = document.createElement('input'); check.type = 'checkbox'; check.checked = true;
       const nameLabel = document.createElement('label'), nameText = document.createElement('span'), nameInput = document.createElement('input');
       nameText.className = 'pdf-name-label'; nameInput.type = 'text'; nameInput.maxLength = 60; nameInput.value = candidate.name;
       nameLabel.append(nameText, nameInput);
       const weightLabel = document.createElement('label'), weightText = document.createElement('span'), weightInput = document.createElement('input');
-      weightText.className = 'pdf-weight-label'; weightInput.className = 'pdf-weight'; weightInput.type = 'number'; weightInput.min = '0.01'; weightInput.max = '100'; weightInput.step = 'any'; weightInput.value = String(candidate.weight);
+      weightText.className = 'pdf-weight-label'; weightInput.className = 'pdf-weight'; weightInput.type = 'number'; weightInput.inputMode = 'decimal'; weightInput.min = '0.01'; weightInput.max = '100'; weightInput.step = 'any'; weightInput.value = String(candidate.weight);
       weightLabel.append(weightText, weightInput);
       const context = document.createElement('div'); context.className = 'pdf-context'; context.textContent = candidate.context;
       row.append(check, nameLabel, weightLabel, context); list.append(row);
@@ -129,9 +190,7 @@ function initPdfImport() {
     });
     localize();
   }
-  function reset() {
-    results = []; list.replaceChildren(); statusKey = ''; localize();
-  }
+  function reset() { results = []; list.replaceChildren(); statusKey = ''; localize(); }
   function cancelRead() {
     generation++;
     const task = activeTask;
@@ -140,8 +199,9 @@ function initPdfImport() {
   }
   button.addEventListener('click', () => { fileInput.value = ''; fileInput.click(); });
   close.addEventListener('click', () => { cancelRead(); dialog.close(); });
+  closeX.addEventListener('click', () => { cancelRead(); dialog.close(); });
+  dialog.addEventListener('click', e => { if (e.target === dialog) { cancelRead(); dialog.close(); } });
   dialog.addEventListener('cancel', cancelRead);
-  // The browser queues close events. Ignore a stale event if the dialog has already reopened.
   dialog.addEventListener('close', () => { if (!dialog.open) cancelRead(); });
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files && fileInput.files[0];
@@ -199,34 +259,73 @@ function initPdfImport() {
       if (ownTask) { await ownTask.destroy().catch(() => {}); if (activeTask === ownTask) activeTask = null; }
     }
   });
+  function openTemplateShare({ code = '', components = [] } = {}) {
+    const reportDialog = document.querySelector('#reportDialog');
+    const reportMessage = document.querySelector('#reportMessage');
+    const subjectInput = document.querySelector('#reportForm input[name="_subject"]');
+    if (!reportDialog || !reportMessage) return;
+    const currentCode = code || document.querySelector('#customCode')?.value || '';
+    const lang = isEn() ? 'en' : 'tr';
+    if (subjectInput) subjectInput.value = strings().shareSubject;
+    reportMessage.value = buildTemplateShareMessage({ code: currentCode, components, lang });
+    if (!reportDialog.open) reportDialog.showModal();
+    reportMessage.focus();
+  }
+  window.suOpenTemplateShare = openTemplateShare;
+
+  let activeBanner = null;
+  function localizeBanner() {
+    if (!activeBanner || !activeBanner.isConnected) return;
+    const t = strings();
+    setText(activeBanner.querySelector('.pdf-applied-text'), t.applied);
+    setText(activeBanner.querySelector('.pdf-share-template'), t.shareTemplate);
+    activeBanner.querySelector('.pdf-applied-dismiss').setAttribute('aria-label', t.closeX);
+  }
+
   apply.addEventListener('click', () => {
     const rows = selectedRows();
     const values = rows.map(row => ({ name: row.querySelector('input[type=text]').value.trim().slice(0, 60), weight: Number(row.querySelector('.pdf-weight').value) }));
     if (!values.length || values.some(item => !item.name || !Number.isFinite(item.weight) || item.weight <= 0 || item.weight > 100) || Math.abs(values.reduce((sum, item) => sum + item.weight, 0) - 100) > 0.001) {
       statusKey = 'invalid'; localize(); return;
     }
-    /* Existing calculator receives plain strings only. No file data or PDF content is uploaded. */
     const customIndex = courses.findIndex(course => course.custom);
     if (customIndex < 0) { statusKey = 'error'; localize(); return; }
     const custom = courses[customIndex];
     custom.components = values.map(item => ({ name: item.name, weight: String(item.weight), score: '' }));
-    // A newly selected PDF need not match a previously entered course code.
     custom.code = ''; custom.name = 'Kendi dersini oluştur';
     sel.value = String(customIndex);
     renderCourse();
     if (typeof window.suTranslationRefresh === 'function') window.suTranslationRefresh();
     cancelRead(); dialog.close();
-    const confirmation = document.createElement('p'); confirmation.className = 'note'; confirmation.setAttribute('role', 'status');
-    confirmation.textContent = strings().applied;
-    $('#fields').before(confirmation);
-    setTimeout(() => confirmation.remove(), 12000);
+    if (activeBanner) activeBanner.remove();
+    const banner = document.createElement('div');
+    banner.className = 'note pdf-applied-banner';
+    banner.setAttribute('role', 'status');
+    banner.setAttribute('data-no-translate', 'true');
+    const topRow = document.createElement('div');
+    topRow.className = 'pdf-applied-head';
+    const textNode = document.createElement('p');
+    textNode.className = 'pdf-applied-text';
+    const dismissBtn = document.createElement('button');
+    dismissBtn.type = 'button';
+    dismissBtn.className = 'dialog-x pdf-applied-dismiss';
+    dismissBtn.textContent = '×';
+    dismissBtn.addEventListener('click', () => { banner.remove(); activeBanner = null; });
+    topRow.append(textNode, dismissBtn);
+    const actionsRow = document.createElement('div');
+    actionsRow.className = 'pdf-applied-actions';
+    const shareBtn = document.createElement('button');
+    shareBtn.type = 'button';
+    shareBtn.className = 'picker-button btn-primary-sm pdf-share-template';
+    shareBtn.addEventListener('click', () => {
+      openTemplateShare({ code: custom.code, components: custom.components });
+    });
+    actionsRow.append(shareBtn);
+    banner.append(topRow, actionsRow);
+    activeBanner = banner;
+    localizeBanner();
+    $('#fields').before(banner);
   });
-  let lastLanguage = document.documentElement.lang;
-  new MutationObserver(() => {
-    if (document.documentElement.lang !== lastLanguage) {
-      lastLanguage = document.documentElement.lang;
-      localize();
-    }
-  }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  window.addEventListener('su:langchange', () => { localize(); localizeBanner(); });
   localize();
 }

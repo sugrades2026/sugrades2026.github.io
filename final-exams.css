@@ -9,3 +9,21 @@ html[data-theme="dark"] .finals-banner{background:#002776;border-color:#385aa0;c
 .finals-controls + .finals-warning{margin-top:18px}
 .finals-freshness{margin:0 0 6px;color:#526483;font-size:13px;line-height:1.5}
 html[data-theme="dark"] .finals-freshness{color:#c1cde2}
+.finals-search-wrap{position:relative;display:flex;align-items:center}
+.finals-search-wrap input{padding-right:38px}
+.finals-search-clear{position:absolute;right:6px;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:#4a5a74;font-size:18px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.finals-search-clear:hover{background:#edf2fb;color:#002776}
+.finals-my-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 0;padding:12px 14px;border:1px solid #d8e3f1;border-radius:12px;background:#f4f8ff}
+.finals-my-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.finals-my-toggle{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;font-weight:700;color:#1f52a0;cursor:pointer}
+.finals-my-toggle input{width:18px;height:18px;margin:0;accent-color:#002776}
+.finals-exam.is-mine{border-color:#245aaa;background:#eef4ff}
+.finals-exam.is-clash{border-color:#c93b47;background:#fff4f5}
+.finals-clash-alert{margin:12px 0 0;padding:12px 14px;border:1px solid #e3a7ad;border-radius:10px;background:#fff2f3;color:#8e1e28;font-size:13px;line-height:1.5;font-weight:700}
+html[data-theme="dark"] .finals-search-clear{color:#c1cde2}
+html[data-theme="dark"] .finals-search-clear:hover{background:#282828;color:#fff}
+html[data-theme="dark"] .finals-my-bar{background:#121824;border-color:#3a4c66}
+html[data-theme="dark"] .finals-my-toggle{color:#a9caff}
+html[data-theme="dark"] .finals-exam.is-mine{border-color:#6b9ae6;background:#162235}
+html[data-theme="dark"] .finals-exam.is-clash{border-color:#e06c75;background:#2a1417}
+html[data-theme="dark"] .finals-clash-alert{background:#2d1417;border-color:#7d3b43;color:#ffb8be}

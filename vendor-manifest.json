@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "libraries": [
+    {
+      "file": "chart.umd.js",
+      "package": "chart.js",
+      "version": "4.6.1",
+      "license": "MIT",
+      "bytes": 210040,
+      "sha256": "c17f2ce49fb9c71ef7fb39c03f868804ac5ab34730149976eebe6b7f807bef0c"
+    },
+    {
+      "file": "dexie.min.js",
+      "package": "dexie",
+      "version": "4.4.7",
+      "license": "Apache-2.0",
+      "bytes": 96235,
+      "sha256": "98157b477cbd28ab5237fe3c327b3cde97af2d9c9739659b31ab867312aa6db9"
+    },
+    {
+      "file": "pdf.min.mjs",
+      "package": "pdfjs-dist",
+      "version": "6.5.438",
+      "license": "Apache-2.0",
+      "bytes": 537769,
+      "sha256": "522ad2c83bc8a0010e7f0cc60d0892b77c8d2bf2c9702dc12288311d94270f42"
+    },
+    {
+      "file": "pdf.worker.min.mjs",
+      "package": "pdfjs-dist",
+      "version": "6.5.438",
+      "license": "Apache-2.0",
+      "bytes": 1327591,
+      "sha256": "b4c8353ded0d88d2e2009574a29eb4e0c3ff7e942ecdf51ef5f71566a9667f31"
+    },
+    {
+      "file": "workbox-sw.js",
+      "package": "workbox-sw",
+      "version": "7.4.1",
+      "license": "MIT",
+      "bytes": 1306,
+      "sha256": "659683a776854d49826443acb74ac044494a23dcebeb2add9e8b8052a7381a71"
+    },
+    {
+      "file": "workbox-core.prod.js",
+      "package": "workbox-core",
+      "version": "7.4.1",
+      "license": "MIT",
+      "bytes": 3080,
+      "sha256": "dbf36a6257b149922cc1ea92a5cd40245c4ec1a6c748004dbafbf23939ee8cb3"
+    },
+    {
+      "file": "workbox-routing.prod.js",
+      "package": "workbox-routing",
+      "version": "7.4.1",
+      "license": "MIT",
+      "bytes": 3427,
+      "sha256": "a01fdb98704600c1e2c07dbf779a3ee05f0358daa97964b054367ba646a91af2"
+    },
+    {
+      "file": "workbox-strategies.prod.js",
+      "package": "workbox-strategies",
+      "version": "7.4.1",
+      "license": "MIT",
+      "bytes": 6882,
+      "sha256": "6607fb2343edac0cd0cb47b5c59f9085b1a5d215644395e6c5b1e061acecadb1"
+    }
+  ]
+}

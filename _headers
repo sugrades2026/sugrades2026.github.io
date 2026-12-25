@@ -1,0 +1,20 @@
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
+  Cross-Origin-Opener-Policy: same-origin
+  Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; script-src 'self' 'sha256-Wqrj5LOyzCA8bzSvPCNVFhYQjEjKeiyAzyQAFS/cZTM=' 'sha256-jBwfo507SLe1rZuydBa71XbkXDvZB9P4NqX9xoAsv8k=' 'sha256-4YDPvBmgwLQVvVuQcbC4bg4aN/iVcwMAYNJzwt5bIok='; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; form-action 'self' https://formsubmit.co
+
+/pdf.min.mjs
+  Cache-Control: public, max-age=2592000
+
+/pdf.worker.min.mjs
+  Cache-Control: public, max-age=2592000
+
+/chart.umd.js
+  Cache-Control: public, max-age=2592000
+
+/dexie.min.js
+  Cache-Control: public, max-age=2592000
