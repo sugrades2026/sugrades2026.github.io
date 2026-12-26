@@ -134,9 +134,9 @@
     }
 
     const dark = document.documentElement.dataset.theme === 'dark';
-    const fg = dark ? '#d9e4f6' : '#364c72';
-    const grid = dark ? '#40516d' : '#d4dfef';
-    const accent = dark ? '#ffa668' : '#002776';
+    const fg = dark ? '#a1a1a6' : '#6e6e73';
+    const grid = dark ? 'rgba(255,255,255,0.12)' : '#e8e8ed';
+    const accent = dark ? '#66a3ff' : '#002776';
     const labels = data.map(x => x.label);
     const values = data.map(x => x.gpa);
 

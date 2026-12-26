@@ -1,30 +1,43 @@
-.gpa-quick-intro{margin:0 0 6px;color:#425573;font-size:14px;line-height:1.5}
+/* GPA collapsible rules & frosted mobile sticky summary bar — Sabancı + Apple Hybrid. */
+.gpa-quick-intro{margin:0 0 6px;color:var(--su-ink-muted);font-size:14px;line-height:1.5}
 .gpa-rules{margin:0 0 22px}
-.gpa-rules summary{display:inline-flex;align-items:center;min-height:44px;color:#245aaa;font-size:14px;font-weight:700;cursor:pointer;list-style:none}
+.gpa-rules summary{display:inline-flex;align-items:center;min-height:44px;color:var(--su-primary);font-size:14px;font-weight:600;cursor:pointer;list-style:none}
 .gpa-rules summary::-webkit-details-marker{display:none}
 .gpa-rules summary::before{content:'▸';margin-right:7px}
 .gpa-rules[open] summary::before{content:'▾'}
 .gpa-rules .muted{margin:4px 0 0}
-.gpa-grade-help{display:block;margin-top:6px;color:#364c72;font-size:13px;line-height:1.4}
+.gpa-grade-help{display:block;margin-top:6px;color:var(--su-ink-muted);font-size:13px;line-height:1.4}
 .gpa-grade-help[hidden]{display:none}
 .gpa-mobile-summary,.gpa-summary-restore{display:none}
 .gpa-mobile-summary[hidden],.gpa-summary-restore[hidden]{display:none!important}
-html[data-theme="dark"] .gpa-quick-intro{color:#c1cde2}
-html[data-theme="dark"] .gpa-rules summary{color:#a9caff}
-html[data-theme="dark"] .gpa-grade-help{color:#c1cde2}
-@media(max-width:700px){
+@media(max-width:734px){
   #gpa.gpa-has-summary{padding-bottom:92px;scroll-padding-bottom:96px}
-  .gpa-mobile-summary{position:fixed;z-index:20;bottom:max(12px,env(safe-area-inset-bottom));left:12px;right:12px;display:flex;align-items:center;gap:10px;min-height:62px;padding:9px 10px 9px 16px;border:1px solid #cbd6e9;border-radius:16px;background:#fff;color:#15264b;box-shadow:0 8px 30px #001b4c40}
+  .gpa-mobile-summary{
+    position:fixed;
+    z-index:25;
+    bottom:max(12px,env(safe-area-inset-bottom));
+    left:12px;
+    right:12px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    min-height:60px;
+    padding:8px 10px 8px 18px;
+    border:1px solid var(--su-hairline);
+    border-radius:var(--su-radius-pill);
+    background:rgba(255,255,255,.86);
+    -webkit-backdrop-filter:saturate(180%) blur(20px);
+    backdrop-filter:saturate(180%) blur(20px);
+    color:var(--su-ink);
+    box-shadow:var(--su-overlay-shadow);
+  }
   #gpa.gpa-editing .gpa-mobile-summary,#gpa.gpa-result-visible .gpa-mobile-summary{display:none}
-  .gpa-mobile-summary-value{display:flex;align-items:center;gap:8px;margin-right:auto;min-width:0;font-size:13px}
-  .gpa-mobile-summary-value strong{color:#002776;font-size:21px;line-height:1}
-  .gpa-mobile-summary button,.gpa-summary-restore{font:inherit;font-weight:700;cursor:pointer}
-  .gpa-mobile-summary-link{min-height:44px;padding:8px 10px;border:0;border-radius:9px;background:#eaf0fb;color:#002776;font-size:13px}
-  .gpa-mobile-summary-dismiss{flex:none;width:44px;min-height:44px;border:0;border-radius:9px;background:transparent;color:#364c72;font-size:23px}
-  .gpa-mobile-summary button:focus-visible,.gpa-summary-restore:focus-visible,.gpa-rules summary:focus-visible{outline:3px solid #527ac2;outline-offset:2px}
-  .gpa-summary-restore:not([hidden]){display:block;min-height:44px;margin:0 0 12px;padding:8px 12px;border:1px solid #aabbd7;border-radius:9px;background:#f8faff;color:#002776;font-size:13px}
-  html[data-theme="dark"] .gpa-mobile-summary{border-color:#555;background:#181818;color:#eef4ff}
-  html[data-theme="dark"] .gpa-mobile-summary-value strong{color:#e1edff}
-  html[data-theme="dark"] .gpa-mobile-summary-link,html[data-theme="dark"] .gpa-summary-restore:not([hidden]){border-color:#626262;background:#282828;color:#e8f1ff}
-  html[data-theme="dark"] .gpa-mobile-summary-dismiss{color:#eef4ff}
+  .gpa-mobile-summary-value{display:flex;align-items:center;gap:8px;margin-right:auto;min-width:0;font-size:13px;color:var(--su-ink-muted)}
+  .gpa-mobile-summary-value strong{font-family:var(--su-font-display);color:var(--su-primary);font-size:22px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+  .gpa-mobile-summary button,.gpa-summary-restore{font:inherit;font-weight:600;cursor:pointer}
+  .gpa-mobile-summary-link{min-height:40px;padding:8px 16px;border:0;border-radius:var(--su-radius-pill);background:var(--su-primary);color:var(--su-on-primary);font-size:13px}
+  .gpa-mobile-summary-dismiss{flex:none;width:40px;min-height:40px;border:0;border-radius:var(--su-radius-pill);background:transparent;color:var(--su-ink-muted);font-size:22px}
+  .gpa-mobile-summary button:focus-visible,.gpa-summary-restore:focus-visible,.gpa-rules summary:focus-visible{outline:2px solid var(--su-primary-focus);outline-offset:2px}
+  .gpa-summary-restore:not([hidden]){display:block;min-height:42px;margin:0 0 12px;padding:8px 16px;border:1px solid var(--su-hairline-strong);border-radius:var(--su-radius-pill);background:var(--su-pearl);color:var(--su-primary);font-size:13px}
+  html[data-theme="dark"] .gpa-mobile-summary{background:rgba(29,29,31,.88)}
 }

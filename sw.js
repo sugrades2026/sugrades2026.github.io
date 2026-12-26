@@ -2,7 +2,7 @@
 'use strict';
 importScripts('./workbox-sw.js');
 workbox.setConfig({modulePathPrefix:new URL('./',self.registration.scope).href,debug:false});
-const CACHE_NAME='sugrades-offline-v15';
+const CACHE_NAME='sugrades-offline-v16';
 const SCOPE_URL=new URL(self.registration.scope);
 const CORE_ASSETS=[
   './',
